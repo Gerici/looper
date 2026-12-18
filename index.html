@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Looper basi</title>
+<meta name="theme-color" content="#1b1424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Looper">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1424;--pan:#271d33;--pan2:#33263f;--ink:#f6f0fb;--mut:#b9a9c9;--rec:#ff3b5c;--acc:#5ef0d0;--line:#3e3050;--wave:#1f1729}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body.drag{outline:4px dashed var(--acc);outline-offset:-12px}
+.wrap{max-width:1240px;margin:0 auto;padding:16px clamp(16px,3vw,32px)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+h1{font:700 clamp(28px,4vw,44px)/1.05 'Space Grotesk',sans-serif;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.btn{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--pan2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--mut)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+svg{width:18px;height:18px;fill:currentColor;flex:none}
+#recBtn{background:var(--rec);border-color:var(--rec);color:#fff;font-size:17px;padding:0 22px;min-height:52px;border-radius:26px}
+#recBtn .dot{width:14px;height:14px;border-radius:50%;background:#fff}
+#recBtn.on .dot{border-radius:3px;animation:pulse 1s infinite}
+#recBtn.wait{opacity:.7}
+@keyframes pulse{50%{opacity:.35}}
+.status{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:14px;color:var(--mut);font-size:14px}
+.meter{display:inline-block;vertical-align:middle;margin-left:6px;width:160px;height:10px;border-radius:5px;background:var(--pan2);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .05s}
+#timer{font:700 22px 'Space Grotesk',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;min-width:4.5em}
+#timer.on{color:var(--rec)}
+label.opt{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+label.opt input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.lat input{width:72px;font:16px Inter,sans-serif;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+main{display:grid;gap:12px}
+.trk{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:12px}
+.trk.playing{border-color:var(--acc)}
+.trk.muted .wave{opacity:.4}
+.pl{width:56px;height:56px;border-radius:50%;padding:0;background:var(--pan2)}
+.pl svg{width:22px;height:22px}
+.trk.playing .pl{background:var(--acc);color:#10231f;border-color:var(--acc)}
+.top{display:flex;gap:10px;align-items:baseline;margin-bottom:6px}
+.nm{flex:1;font:600 16px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:4px 6px;margin-left:-6px}
+.nm:hover,.nm:focus{border-color:var(--line);background:var(--wave)}
+.len{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+.wave{position:relative;height:64px;background:var(--wave);border-radius:10px;overflow:hidden}
+.wave canvas{width:100%;height:100%;display:block}
+.ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0;pointer-events:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+.tog[aria-pressed=true]{background:var(--acc);color:#10231f;border-color:var(--acc)}
+.mu[aria-pressed=true]{background:var(--rec);color:#fff;border-color:var(--rec)}
+.vol{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:13px}
+.vol input{width:100px;height:44px;accent-color:var(--acc)}
+.rm.sure{background:var(--rec);border-color:var(--rec);color:#fff}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:clamp(24px,5vw,56px);text-align:center;color:var(--mut)}
+.empty h2{font:700 clamp(24px,3vw,34px)/1.1 'Space Grotesk',sans-serif;color:var(--ink);margin:0 0 12px}
+.empty ol{display:inline-block;text-align:left;margin:0;padding-left:1.2em;max-width:60ch}
+.empty li{margin:6px 0}
+kbd{font:600 13px Inter,sans-serif;background:var(--pan2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
+.tip{color:var(--mut);font-size:14px;margin:4px 0 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+@media(max-width:720px){header{position:static}.trk{grid-template-columns:56px minmax(0,1fr)}.ctl{grid-column:1/-1;justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head">
+      <h1>Looper basi</h1>
+      <div class="bar">
+        <button id="recBtn" title="Tasto R"><span class="dot"></span><span id="recLbl">Registra</span></button>
+        <button id="playAll" title="Barra spaziatrice"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Avvia tutte</button>
+        <button id="stopAll"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>Ferma tutte</button>
+        <label class="btn" for="file"><svg viewBox="0 0 24 24"><path d="M11 4h2v9l3-3 1.4 1.4L12 16.8 6.6 11.4 8 10l3 3zM5 18h14v2H5z"/></svg>Importa audio</label>
+        <input type="file" id="file" accept="audio/*" multiple hidden>
+      </div>
+    </div>
+    <div class="status">
+      <span id="timer">0:00.0</span>
+      <span>Ingresso <span class="meter"><i id="lvl"></i></span></span>
+      <label class="opt"><input type="checkbox" id="optStart" checked>Fai ripartire le tracce quando registro</label>
+      <label class="opt"><input type="checkbox" id="optAuto">Ferma la registrazione a fine base</label>
+      <label class="opt lat">Compensa ritardo <input type="number" id="optLat" min="0" max="1000" step="5" value="0"> ms</label>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="list"></main>
+  <p class="tip">Scorciatoie: <kbd>R</kbd> registra/ferma, <kbd>Spazio</kbd> avvia/ferma tutte. Le tracce restano salvate in questo browser. Puoi trascinare file audio nella pagina.</p>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
+const ICON_STOP = '<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>';
+const tracks = [];
+let ctx = null, master = null, db = null, count = 0;
+
+function ac() {
+  if (!ctx) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    ctx = new C({ latencyHint: 'interactive' });
+    master = ctx.createGain();
+    master.connect(ctx.destination);
+  }
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
+}
+
+let toastT;
+function toast(m) {
+  const el = $('#toast');
+  el.textContent = m;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+const fmt = s => {
+  s = Math.max(0, s);
+  const m = Math.floor(s / 60);
+  return m + ':' + (s % 60).toFixed(1).padStart(4, '0');
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const newId = () => (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+
+/* ---------- salvataggio (IndexedDB) ---------- */
+function openDb() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('looper-basi', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('t', { keyPath: 'id' });
+      r.onsuccess = () => res(db = r.result);
+      r.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+function save(t) {
+  if (!db) return;
+  try {
+    db.transaction('t', 'readwrite').objectStore('t').put({
+      id: t.id, name: t.name, blob: t.blob, trim: t.trim, loop: t.loop, vol: t.vol, muted: t.muted, created: t.created
+    });
+  } catch (e) {}
+}
+function unsave(id) {
+  if (!db) return;
+  try { db.transaction('t', 'readwrite').objectStore('t').delete(id); } catch (e) {}
+}
+function loadAll() {
+  return new Promise(res => {
+    if (!db) return res([]);
+    try {
+      const r = db.transaction('t').objectStore('t').getAll();
+      r.onsuccess = () => res(r.result || []);
+      r.onerror = () => res([]);
+    } catch (e) { res([]); }
+  });
+}
+
+/* ---------- impostazioni ---------- */
+const opts = { start: true, auto: false, lat: 0 };
+try { Object.assign(opts, JSON.parse(localStorage.getItem('looper-opts') || '{}')); } catch (e) {}
+$('#optStart').checked = opts.start;
+$('#optAuto').checked = opts.auto;
+$('#optLat').value = opts.lat;
+function saveOpts() {
+  opts.start = $('#optStart').checked;
+  opts.auto = $('#optAuto').checked;
+  opts.lat = Math.max(0, Math.min(1000, +$('#optLat').value || 0));
+  try { localStorage.setItem('looper-opts', JSON.stringify(opts)); } catch (e) {}
+}
+['#optStart', '#optAuto', '#optLat'].forEach(s => $(s).addEventListener('change', saveOpts));
+
+/* ---------- tracce ---------- */
+function peaks(b, n = 800) {
+  const d = b.getChannelData(0), step = Math.max(1, Math.floor(d.length / n)), p = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let m = 0;
+    for (let j = i * step, e = Math.min(d.length, j + step); j < e; j++) {
+      const v = d[j] < 0 ? -d[j] : d[j];
+      if (v > m) m = v;
+    }
+    p[i] = m;
+  }
+  return p;
+}
+
+async function addTrack(o, store = true) {
+  ac();
+  let buf;
+  try {
+    buf = await ctx.decodeAudioData(await o.blob.arrayBuffer());
+  } catch (e) {
+    toast('Impossibile leggere "' + o.name + '"');
+    return null;
+  }
+  const t = {
+    id: o.id || newId(), name: o.name, blob: o.blob, buffer: buf,
+    trim: Math.max(0, Math.min(o.trim || 0, buf.duration - 0.05)),
+    loop: o.loop ?? true, vol: o.vol ?? 1, muted: !!o.muted, created: o.created || Date.now(),
+    src: null, startAt: 0
+  };
+  t.gain = ctx.createGain();
+  t.gain.gain.value = t.muted ? 0 : t.vol;
+  t.gain.connect(master);
+  t.peaks = peaks(buf);
+  tracks.push(t);
+  build(t);
+  if (store) save(t);
+  updateEmpty();
+  return t;
+}
+
+const len = t => t.buffer.duration - t.trim;
+
+function build(t) {
+  const el = document.createElement('div');
+  el.className = 'trk';
+  el.innerHTML = `
+    <button class="pl" aria-label="Avvia traccia">${ICON_PLAY}</button>
+    <div>
+      <div class="top"><input class="nm" aria-label="Nome traccia" value="${esc(t.name)}"><span class="len">${fmt(len(t))}</span></div>
+      <div class="wave"><canvas></canvas><div class="ph" hidden></div></div>
+    </div>
+    <div class="ctl">
+      <button class="lp tog" aria-pressed="${t.loop}">Loop</button>
+      <button class="mu tog" aria-pressed="${t.muted}">Muto</button>
+      <label class="vol">Vol <input type="range" min="0" max="1.5" step="0.01" value="${t.vol}"></label>
+      <button class="dl">Scarica</button>
+      <button class="rm">Elimina</button>
+    </div>`;
+  t.el = el;
+  t.cv = el.querySelector('canvas');
+  t.ph = el.querySelector('.ph');
+  el.classList.toggle('muted', t.muted);
+
+  el.querySelector('.pl').addEventListener('click', () => t.src ? stopT(t) : play(t, ac().currentTime + 0.02));
+  el.querySelector('.nm').addEventListener('change', e => { t.name = e.target.value.trim() || 'Traccia'; save(t); });
+  el.querySelector('.lp').addEventListener('click', e => {
+    t.loop = !t.loop;
+    e.currentTarget.setAttribute('aria-pressed', t.loop);
+    if (t.src) t.src.loop = t.loop;
+    save(t);
+  });
+  el.querySelector('.mu').addEventListener('click', e => {
+    t.muted = !t.muted;
+    e.currentTarget.setAttribute('aria-pressed', t.muted);
+    el.classList.toggle('muted', t.muted);
+    setGain(t);
+    save(t);
+  });
+  el.querySelector('.vol input').addEventListener('input', e => { t.vol = +e.target.value; setGain(t); });
+  el.querySelector('.vol input').addEventListener('change', () => save(t));
+  el.querySelector('.dl').addEventListener('click', () => download(t));
+  const rm = el.querySelector('.rm');
+  let sureT;
+  rm.addEventListener('click', () => {
+    if (!rm.classList.contains('sure')) {
+      rm.classList.add('sure'); rm.textContent = 'Sicuro?';
+      sureT = setTimeout(() => { rm.classList.remove('sure'); rm.textContent = 'Elimina'; }, 3000);
+      return;
+    }
+    clearTimeout(sureT);
+    stopT(t);
+    t.gain.disconnect();
+    tracks.splice(tracks.indexOf(t), 1);
+    el.remove();
+    unsave(t.id);
+    updateEmpty();
+  });
+
+  $('#list').appendChild(el);
+  draw(t);
+}
+
+function setGain(t) {
+  t.gain.gain.setTargetAtTime(t.muted ? 0 : t.vol, ac().currentTime, 0.015);
+}
+
+function draw(t) {
+  const cv = t.cv, dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(cv.clientWidth * dpr)), h = Math.max(1, Math.round(cv.clientHeight * dpr));
+  if (cv.width !== w) cv.width = w;
+  if (cv.height !== h) cv.height = h;
+  const g = cv.getContext('2d'), p = t.peaks, n = p.length;
+  let max = 0.01;
+  for (const v of p) if (v > max) max = v;
+  g.clearRect(0, 0, w, h);
+  const trimX = t.trim / t.buffer.duration * w;
+  const css = getComputedStyle(document.documentElement);
+  const acc = css.getPropertyValue('--acc').trim(), mut = css.getPropertyValue('--line').trim();
+  const bw = Math.max(1, Math.floor(dpr * 2)), gap = Math.max(1, Math.floor(dpr));
+  for (let x = 0; x < w; x += bw + gap) {
+    const v = p[Math.min(n - 1, Math.floor(x / w * n))] / max;
+    const bh = Math.max(dpr, v * (h - 8 * dpr));
+    g.fillStyle = x < trimX ? mut : acc;
+    g.fillRect(x, (h - bh) / 2, bw, bh);
+  }
+}
+
+function play(t, when) {
+  ac();
+  stopT(t);
+  const s = ctx.createBufferSource();
+  s.buffer = t.buffer;
+  s.loop = t.loop;
+  s.loopStart = t.trim;
+  s.loopEnd = t.buffer.duration;
+  s.connect(t.gain);
+  s.start(when, t.trim);
+  s.onended = () => { if (t.src === s) { t.src = null; mark(t); } };
+  t.src = s;
+  t.startAt = when;
+  mark(t);
+}
+function stopT(t) {
+  if (!t.src) return;
+  const s = t.src;
+  t.src = null;
+  try { s.stop(); } catch (e) {}
+  mark(t);
+}
+function mark(t) {
+  t.el.classList.toggle('playing', !!t.src);
+  const b = t.el.querySelector('.pl');
+  b.innerHTML = t.src ? ICON_STOP : ICON_PLAY;
+  b.setAttribute('aria-label', t.src ? 'Ferma traccia' : 'Avvia traccia');
+}
+function playAll() {
+  const list = tracks.filter(t => !t.muted);
+  if (!list.length) { toast('Nessuna traccia da avviare'); return 0; }
+  const when = ac().currentTime + 0.05;
+  list.forEach(t => play(t, when));
+  return 0.05;
+}
+function stopAll() { tracks.forEach(stopT); }
+
+function extOf(type) {
+  if (/wav/.test(type)) return 'wav';
+  if (/ogg/.test(type)) return 'ogg';
+  if (/mp4|m4a|aac/.test(type)) return 'm4a';
+  if (/mpeg|mp3/.test(type)) return 'mp3';
+  return 'webm';
+}
+function download(t) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(t.blob);
+  a.download = (t.name || 'traccia').replace(/[\\/:*?"<>|]/g, '_') + '.' + extOf(t.blob.type);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+function updateEmpty() {
+  let e = $('#empty');
+  if (tracks.length) { if (e) e.remove(); return; }
+  if (e) return;
+  e = document.createElement('div');
+  e.id = 'empty';
+  e.className = 'empty';
+  e.innerHTML = `<h2>Registra la tua prima base</h2>
+    <ol>
+      <li>Premi <b>Registra</b> (o <kbd>R</kbd>) e consenti l'uso del microfono.</li>
+      <li>Suona, poi premi <b>Ferma</b>: la traccia compare qui e va in loop.</li>
+      <li>Registra altre tracce sopra: quelle esistenti ripartono insieme a te.</li>
+      <li>Con <b>Avvia tutte</b> le fai partire insieme e ci suoni sopra. <b>Muto</b> esclude una traccia.</li>
+    </ol>
+    <p>Usa le cuffie, altrimenti il microfono registra anche le basi.</p>`;
+  $('#list').appendChild(e);
+}
+
+/* ---------- registrazione ---------- */
+let stream = null, analyser = null, mr = null, recStart = 0, autoT = null, recBusy = false;
+const recBtn = $('#recBtn');
+
+async function getMic() {
+  if (stream && stream.getAudioTracks().some(t => t.readyState === 'live')) return stream;
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+  });
+  const src = ac().createMediaStreamSource(stream);
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  src.connect(analyser);
+  return stream;
+}
+
+async function startRec() {
+  if (recBusy || mr) return;
+  if (!window.MediaRecorder || !navigator.mediaDevices) { toast('Questo browser non può registrare'); return; }
+  recBusy = true;
+  recBtn.classList.add('wait');
+  ac();
+  try {
+    await getMic();
+  } catch (e) {
+    toast('Microfono non disponibile: consenti l\'accesso al microfono');
+    recBusy = false; recBtn.classList.remove('wait');
+    return;
+  }
+  const chunks = [];
+  const rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  let lead = 0, baseLen = 0;
+  const playing = opts.start && tracks.some(t => !t.muted);
+  rec.onstop = async () => {
+    const blob = new Blob(chunks, { type: rec.mimeType || chunks[0]?.type || 'audio/webm' });
+    if (!blob.size) { toast('Registrazione vuota'); return; }
+    count++;
+    const t = await addTrack({ blob, name: 'Traccia ' + (tracks.length + 1), trim: opts.lat / 1000 + lead });
+    if (t) toast('Aggiunta "' + t.name + '"');
+  };
+  rec.start();
+  mr = rec;
+  if (playing) {
+    lead = playAll();
+    baseLen = Math.max(...tracks.filter(t => !t.muted).map(len));
+  }
+  recStart = performance.now();
+  recBusy = false;
+  recBtn.classList.remove('wait');
+  recBtn.classList.add('on');
+  $('#recLbl').textContent = 'Ferma';
+  $('#timer').classList.add('on');
+  if (opts.auto && playing && baseLen > 0) {
+    autoT = setTimeout(stopRec, (baseLen + lead + opts.lat / 1000) * 1000);
+  }
+}
+
+function stopRec() {
+  clearTimeout(autoT);
+  if (!mr) return;
+  const r = mr;
+  mr = null;
+  try { r.stop(); } catch (e) {}
+  recBtn.classList.remove('on');
+  $('#recLbl').textContent = 'Registra';
+  $('#timer').classList.remove('on');
+}
+
+recBtn.addEventListener('click', () => mr ? stopRec() : startRec());
+$('#playAll').addEventListener('click', playAll);
+$('#stopAll').addEventListener('click', stopAll);
+
+/* ---------- import ---------- */
+async function importFiles(files) {
+  for (const f of files) {
+    if (!/^audio\//.test(f.type) && !/\.(mp3|wav|ogg|m4a|aac|flac|webm|opus)$/i.test(f.name)) continue;
+    await addTrack({ blob: f, name: f.name.replace(/\.[^.]+$/, ''), loop: true });
+  }
+}
+$('#file').addEventListener('change', e => { importFiles([...e.target.files]); e.target.value = ''; });
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drag'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drag'); });
+addEventListener('drop', e => {
+  e.preventDefault();
+  document.body.classList.remove('drag');
+  importFiles([...(e.dataTransfer?.files || [])]);
+});
+
+/* ---------- tastiera ---------- */
+addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    tracks.some(t => t.src) ? stopAll() : playAll();
+  } else if (e.key === 'r' || e.key === 'R') {
+    e.preventDefault();
+    mr ? stopRec() : startRec();
+  }
+});
+
+/* ---------- animazione ---------- */
+const buf = new Float32Array(1024);
+function tick() {
+  if (ctx) {
+    const now = ctx.currentTime;
+    for (const t of tracks) {
+      if (!t.src) { t.ph.hidden = true; continue; }
+      const dur = t.buffer.duration, l = len(t);
+      const el = Math.max(0, now - t.startAt);
+      const pos = t.loop ? t.trim + (el % l) : Math.min(dur, t.trim + el);
+      t.ph.style.left = (pos / dur * 100) + '%';
+      t.ph.hidden = false;
+    }
+  }
+  if (analyser) {
+    analyser.getFloatTimeDomainData(buf);
+    let m = 0;
+    for (const v of buf) { const a = v < 0 ? -v : v; if (a > m) m = a; }
+    $('#lvl').style.width = Math.min(100, m * 100) + '%';
+    $('#lvl').style.background = m > 0.95 ? 'var(--rec)' : '';
+  }
+  if (mr) $('#timer').textContent = fmt((performance.now() - recStart) / 1000);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+const ro = new ResizeObserver(() => tracks.forEach(draw));
+ro.observe($('#list'));
+
+/* ---------- avvio ---------- */
+(async () => {
+  await openDb();
+  const saved = (await loadAll()).sort((a, b) => a.created - b.created);
+  for (const o of saved) await addTrack(o, false);
+  updateEmpty();
+})();
+}
+</script>
+</body>
+</html>
